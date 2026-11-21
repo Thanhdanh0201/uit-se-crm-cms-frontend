@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { CaretLeft, CaretRight, Pause, Play } from '@phosphor-icons/react'
 import type { HomeSlide } from './home.data'
 
-const AUTO_MS = 6000
+const AUTO_MS = 4500
 
 // Link nội bộ dùng router, link ngoài mở tab mới (NFR-05).
 function SlideLink({ to, className, children, label }: { to: string; className?: string; children: React.ReactNode; label?: string }) {
@@ -15,44 +15,61 @@ function SlideLink({ to, className, children, label }: { to: string; className?:
 }
 
 // Slider ảnh đầu trang chủ (SCRUM-65). CSS scroll-snap: vuốt được trên điện thoại, không cần thư viện.
-// Tự chuyển 6 giây một lần; dừng khi rê chuột, focus vào slider, bấm Tạm dừng hoặc khi người dùng bật giảm chuyển động.
+// Tự chuyển 4.5 giây một lần; dừng khi rê chuột, focus vào slider, bấm Tạm dừng hoặc khi người dùng bật giảm chuyển động.
 export default function HomeSlider({ slides, label = 'Tin nổi bật của Khoa', wide = false }: { slides: HomeSlide[]; label?: string; wide?: boolean }) {
   const track = useRef<HTMLDivElement>(null)
+  const isScrollingRef = useRef(false)
+  const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false) // người dùng bấm Tạm dừng
   const [hold, setHold] = useState(false) // đang rê chuột hoặc focus bên trong
-  const [reduced, setReduced] = useState(true) // SSR: coi như giảm chuyển động, không tự chạy trước khi hydrate
+  const [reduced, setReduced] = useState(false)
   const multi = slides.length > 1
   const playing = multi && !paused && !hold && !reduced
 
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    if (typeof window === 'undefined') return
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    if (!mq) return
     setReduced(mq.matches)
     const onChange = () => setReduced(mq.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
+    mq.addEventListener?.('change', onChange)
+    return () => mq.removeEventListener?.('change', onChange)
   }, [])
 
   function go(i: number) {
     const el = track.current
     if (!el) return
     const next = (i + slides.length) % slides.length
-    el.scrollTo?.({ left: next * el.clientWidth, behavior: reduced ? 'auto' : 'smooth' })
+    isScrollingRef.current = true
+    const width = el.clientWidth || 0
+    if (width > 0) {
+      el.scrollTo?.({ left: next * width, behavior: reduced ? 'auto' : 'smooth' })
+    }
     setIndex(next)
+
+    if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current)
+    scrollTimeoutRef.current = setTimeout(() => {
+      isScrollingRef.current = false
+    }, 450)
   }
 
   useEffect(() => {
     if (!playing) return
     const t = setTimeout(() => go(index + 1), AUTO_MS)
     return () => clearTimeout(t)
-    // go chỉ đọc ref và state hiện tại
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, index])
 
   // Vuốt hoặc cuộn ngang bằng tay: cập nhật chấm đang chọn theo vị trí cuộn của khung slider.
   function onScroll() {
+    if (isScrollingRef.current) return
     const el = track.current
-    if (el) setIndex(Math.round(el.scrollLeft / el.clientWidth))
+    if (!el || el.clientWidth === 0) return
+    const nextIndex = Math.round(el.scrollLeft / el.clientWidth)
+    if (!isNaN(nextIndex) && nextIndex >= 0 && nextIndex < slides.length && nextIndex !== index) {
+      setIndex(nextIndex)
+    }
   }
 
   return (
