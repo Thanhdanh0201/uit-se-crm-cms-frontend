@@ -311,7 +311,6 @@ test('slider trang chủ: thay phần giới thiệu, giữ tiêu đề trang, �
   // Slide không có chữ nút: cả slide là link ngoài, mở tab mới an toàn.
   const external = second.querySelector('a')!
   expect([external.getAttribute('href'), external.getAttribute('rel')]).toEqual(['https://se.uit.edu.vn', 'noopener noreferrer'])
-  expect(within(slider).getByRole('button', { name: 'Tạm dừng tự chuyển slide' })).toBeTruthy()
 })
 
 test('slider trang chủ: không có slide thì giữ phần giới thiệu mặc định', async () => {

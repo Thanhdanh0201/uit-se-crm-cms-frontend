@@ -45,6 +45,7 @@
 /* Slider ảnh (SCRUM-65): ảnh 16:9, chữ trên lớp phủ xanh đậm đủ tương phản, nút điều khiển bên dưới */
 .home-slider { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .home-slider__track {
+  position: relative;
   display: flex;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
