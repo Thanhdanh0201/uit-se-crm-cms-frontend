@@ -30,7 +30,14 @@ const NO_REFRESH = ['/api/auth/login', '/api/auth/refresh', '/api/auth/logout']
 
 // Trình duyệt: đường dẫn tương đối (Vite proxy / nginx cùng origin).
 // Server SSR: gọi thẳng backend, không có origin để tương đối.
-const BASE = typeof window === 'undefined' ? (process.env.API_URL ?? 'http://localhost:5179') : (import.meta.env.VITE_API_BASE_URL ?? '')
+function missingApiBaseUrl(variable: 'API_URL' | 'VITE_API_BASE_URL'): never {
+  throw new Error(`${variable} must be configured in production.`)
+}
+
+export const API_BASE_URL =
+  typeof window === 'undefined'
+    ? (process.env.API_URL || (process.env.NODE_ENV === 'production' ? missingApiBaseUrl('API_URL') : 'http://localhost:5179'))
+    : (import.meta.env.VITE_API_BASE_URL || (import.meta.env.PROD ? missingApiBaseUrl('VITE_API_BASE_URL') : ''))
 
 // Backend trả ProblemDetails ({ title, detail, errors }) hoặc { message } (login 401).
 export function toApiError(status: number, body: unknown): ApiError {
@@ -44,7 +51,7 @@ let refreshing: Promise<boolean> | null = null
 // Đổi refresh token (cookie HttpOnly, Path=/api/auth) lấy access token mới.
 // Nhiều request 401 cùng lúc chỉ gọi refresh một lần: refresh token của Supabase chỉ dùng được một lần.
 export function refreshSession(): Promise<boolean> {
-  refreshing ??= fetch(BASE + '/api/auth/refresh', { method: 'POST', credentials: 'include' })
+  refreshing ??= fetch(API_BASE_URL + '/api/auth/refresh', { method: 'POST', credentials: 'include' })
     .then((r) => r.ok)
     .catch(() => false)
     .finally(() => {
@@ -56,7 +63,7 @@ export function refreshSession(): Promise<boolean> {
 export async function api<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const { json, headers, ...rest } = init
   const send = () =>
-    fetch(BASE + path, {
+    fetch(API_BASE_URL + path, {
       credentials: 'include',
       ...rest,
       headers: { Accept: 'application/json', ...(json !== undefined && { 'Content-Type': 'application/json' }), ...headers },
@@ -92,7 +99,7 @@ export async function upload<T>(path: string, form: FormData, onProgress?: (perc
   const send = () =>
     new Promise<{ status: number; body: unknown }>((resolve, reject) => {
       const xhr = new XMLHttpRequest()
-      xhr.open('POST', BASE + path)
+      xhr.open('POST', API_BASE_URL + path)
       xhr.withCredentials = true
       xhr.setRequestHeader('Accept', 'application/json')
       xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(Math.round((e.loaded * 100) / e.total))
@@ -124,7 +131,7 @@ export async function upload<T>(path: string, form: FormData, onProgress?: (perc
 // Tải file từ API (CSV...): cùng luật cookie và refresh khi 401. Lỗi trả ApiError như api().
 // Tên file lấy từ Content-Disposition (ưu tiên filename* UTF-8), không có thì dùng fallback.
 export async function download(path: string, fallbackName: string): Promise<string> {
-  const send = () => fetch(BASE + path, { credentials: 'include' })
+  const send = () => fetch(API_BASE_URL + path, { credentials: 'include' })
   let res = await send()
   if (res.status === 401 && typeof window !== 'undefined') {
     if (await refreshSession()) res = await send()

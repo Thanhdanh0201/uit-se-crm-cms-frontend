@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { redirect, type ClientLoaderFunctionArgs, type LoaderFunctionArgs } from 'react-router'
-import { ApiError, api } from '../lib/api'
+import { API_BASE_URL, ApiError, api } from '../lib/api'
 import { CHANGE_PASSWORD_PATH, fromMe, getCachedUser, RequireRole, setCachedUser, type Me } from '../lib/auth'
 import { noIndex } from '../lib/seo'
 
@@ -20,8 +20,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   }
 
   try {
-    const base = process.env.API_URL ?? 'http://localhost:5179'
-    const res = await fetch(`${base}/api/auth/me`, {
+    const res = await fetch(`${API_BASE_URL}/api/auth/me`, {
       headers: { Cookie: cookie, Accept: 'application/json' },
     })
     if (!res.ok) {

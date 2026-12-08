@@ -11,6 +11,9 @@
 ### 1.1 Base URL & Môi trường
 - **Local Dev**: `http://localhost:5179`
 - **Docker Compose**: `http://localhost:5179` (Container `uit_se_crm_api`)
+- **Render**: cấu hình biến môi trường trên từng service (file `.env` local không được deploy):
+  - Frontend: `VITE_API_BASE_URL=<backend-origin>` (được nhúng vào bundle khi build) và `API_URL=<backend-origin>` (dùng cho SSR khi chạy).
+  - Backend: `FRONTEND_ORIGINS=<frontend-origin>` (origin frontend chính xác, không thêm path; có thể phân tách nhiều origin bằng dấu phẩy). Backend dùng origin này cho CORS và cookie credentials.
 - **Swagger UI & OpenAPI Spec**:
   - Swagger UI: `http://localhost:5179/swagger`
   - OpenAPI Spec (Import Postman): `http://localhost:5179/swagger/v1/swagger.json`

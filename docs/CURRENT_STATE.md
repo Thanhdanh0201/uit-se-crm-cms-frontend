@@ -2,7 +2,7 @@
 
 ## Đã hoàn thành (Sprint 1)
 - Khởi tạo Vite + React 19 + TypeScript (strict), react-router 8, Vitest, oxlint.
-- Vite proxy `/api` sang backend `http://localhost:5179` (backend chưa bật CORS).
+- Local: Vite proxy `/api` sang backend `http://localhost:5179`. Production: frontend gọi backend qua `VITE_API_BASE_URL`; backend cho phép origin frontend đã cấu hình trong `FRONTEND_ORIGINS`.
 - `src/lib/api.ts`: fetch wrapper gửi cookie, chuẩn hóa lỗi ProblemDetails và `{ message }` thành `ApiError`. Có test.
 - `src/lib/auth.tsx`: `AuthProvider` khôi phục phiên qua `GET /api/auth/me`, `login`/`logout`, guard `RequireRole` (chỉ là UX).
 - Đăng nhập hoàn chỉnh (FR-AUTH-01): lỗi theo field từ validation backend, lỗi chung cho 401, hiện/ẩn mật khẩu, về lại trang trước qua `?next=` (chặn open redirect), chuẩn hóa role, xử lý hết phiên (401 bất kỳ → về trạng thái khách + thông báo). Có test.
