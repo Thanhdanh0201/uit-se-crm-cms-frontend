@@ -7,17 +7,15 @@ import { noIndex } from '../lib/seo'
 // Lazy-load AdminLayout (chứa antd, menu, sidebar) để user không có quyền không phải tải bundle admin.
 const AdminLayout = lazy(() => import('./AdminLayout'))
 
-// 1. Server SSR loader: chặn ngay trên server khi gõ thẳng URL hoặc F5.
-// Trả HTTP 302 về /403 hoặc /login ngay lập tức (~10ms), không gửi về thẻ <script> hay chunk antd nào.
+// 1. Server SSR loader: kiểm tra phiên nếu cookie có trong request.
+// Khi frontend và backend khác host, cookie HttpOnly của backend không được gửi tới SSR frontend.
 export async function loader({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url)
   const next = encodeURIComponent(url.pathname + url.search)
   const cookie = request.headers.get('Cookie') ?? ''
 
-  // Không có cookie đăng nhập: chuyển thẳng về login
-  if (!cookie.includes('access_token')) {
-    throw redirect(`/login?next=${next}`)
-  }
+  // Để clientLoader kiểm tra phiên trực tiếp với backend bằng cookie của backend.
+  if (!cookie.includes('access_token')) return null
 
   try {
     const res = await fetch(`${API_BASE_URL}/api/auth/me`, {

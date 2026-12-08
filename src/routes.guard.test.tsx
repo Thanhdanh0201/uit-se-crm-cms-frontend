@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { AuthProvider, setCachedUser, type Role } from './lib/auth'
 import { mockApi, ok, reply } from './lib/test-utils'
-import AdminRoute, { clientLoader } from './admin/AdminRoute'
+import AdminRoute, { clientLoader, loader } from './admin/AdminRoute'
 import Users from './pages/admin/Users'
 import Forbidden from './pages/public/Forbidden'
 import Account from './pages/me/Account'
@@ -64,6 +64,12 @@ test('khách mở thẳng URL admin: về đăng nhập, giữ đường quay l�
   mockApi({ '/api/auth/me': () => reply(401), '/api/auth/refresh': () => reply(401) })
   openApp('/admin/users?page=2')
   expect((await screen.findByTestId('login')).textContent).toBe('/login?next=%2Fadmin%2Fusers%3Fpage%3D2')
+})
+
+test('SSR không có cookie backend: để clientLoader kiểm tra phiên', async () => {
+  const req = new Request('https://frontend.example/admin/users?page=2')
+  const result = await loader({ request: req } as any)
+  expect(result).toBeNull()
 })
 
 test('Student không vào được màn hình Admin: hiện trang từ chối, không gọi API admin', async () => {
