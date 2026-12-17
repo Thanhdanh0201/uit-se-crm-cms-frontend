@@ -213,3 +213,7 @@
 - Trang chi tiết `/me/contacts/:id` (`GET /api/me/contact-requests/{id}`): tiêu đề, nội dung giữ xuống dòng (text thuần), trạng thái, ngày gửi, ngày cập nhật; không hiện ghi chú nội bộ, người phụ trách, phân loại. 403/404 báo "Không tìm thấy yêu cầu hoặc bạn không có quyền xem" kèm link về danh sách.
 - Khu tài khoản `/me`: mục "Yêu cầu đã gửi" thành link, không còn "Sắp có".
 - `ContactStatusBadge` và `CONTACT_STATUS` trong `src/components/ui/Badge.tsx` (nhãn lấy từ `CONTACT_STATUS_LABEL` của `src/admin/labels.ts`), có mẫu ở `/dev/ui`.
+
+## Sửa lượt xem bài theo website (FR-POST-08, 17/12/2026)
+- `PostDetail.tsx` gửi `?locale=` khi ghi lượt xem. Trước đây bài tiếng Anh nhận 404 hoặc cộng nhầm vào bài tiếng Việt trùng slug. Chống ghi lặp theo id bài thay cho slug. Có test trong `public.test.tsx`.
+- Cần backend nhánh `fix/locale-and-post-count` để hộp thoại chuyển bài hiện khi xóa chuyên mục còn bài (`postCount`) và để sắp xếp khối, slide khi cả hai website đều có dữ liệu.
