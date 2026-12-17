@@ -123,7 +123,7 @@ Type ở `src/admin/posts.ts`. Cần biết khi dùng:
 | GET | `/api/admin/home-sections` | `?locale=vi\|en` | Danh sách khối trang chủ theo locale |
 | POST | `/api/admin/home-sections` | `{ locale?, title, categoryId?, itemLimit, isVisible }` | Lệch locale category: 422 `locale_mismatch` |
 | PUT/DELETE | `/api/admin/home-sections/{id}` | PUT: `{ title, categoryId?, itemLimit, isVisible }` | Bỏ qua `locale` khi PUT |
-| PUT | `/api/admin/home-sections/order` | `{ ids }` (toàn bộ id theo thứ tự mới) | |
+| PUT | `/api/admin/home-sections/order` | `{ ids }` (toàn bộ id của một website theo thứ tự mới; thiếu hoặc lẫn `locale` trả 400) | |
 | GET | `/api/public/pages/{slug}` | `?locale=vi\|en` (mặc định vi) | Khách. Trang nháp/lưu trữ/hết hạn hoặc khác locale: 404 (không fallback) |
 | GET | `/api/public/home` | `?locale=vi\|en` (mặc định vi) | Khách. `{ slides, bottomSlides, featured, latest, sections: [{ title, categorySlug, posts }], events: [] }` lọc 100% theo locale |
 
@@ -136,7 +136,7 @@ Xóa trang đang có trong menu: 409 `page_in_menu` kèm `menuItems`.
 | GET | `/api/admin/home-slides` | `?locale=vi\|en` | `HomeSlideDto[]` theo thứ tự và locale |
 | POST / PUT | `/api/admin/home-slides[/{id}]` | `{ locale?, title, caption?, mediaId, linkUrl?, buttonLabel?, position, isVisible, startsAt?, endsAt? }` | PUT bỏ qua locale. Tối đa 10 slide bật mỗi vị trí theo locale |
 | DELETE | `/api/admin/home-slides/{id}` | – | Xóa hẳn, ảnh vẫn còn trong thư viện |
-| PUT | `/api/admin/home-slides/order` | `{ ids }` | Toàn bộ id slide theo thứ tự mới |
+| PUT | `/api/admin/home-slides/order` | `{ ids }` | Toàn bộ id slide của một website theo thứ tự mới; thiếu hoặc lẫn `locale` trả 400 |
 
 ## Menu — ĐÃ CÓ (backend main, PR #1) — trang `/admin/menus` (SCRUM-35, SCRUM-62)
 
@@ -178,14 +178,14 @@ Xóa trang đang có trong menu: 409 `page_in_menu` kèm `menuItems`.
 
 | Method | Path | Body / Query | Ghi chú |
 |---|---|---|---|
-| GET | `/api/admin/categories/tree` | `?locale=vi\|en` | `CategoryTreeDto[]` theo locale |
+| GET | `/api/admin/categories/tree` | `?locale=vi\|en` | `CategoryTreeDto[]` theo locale. `postCount` gồm bài có chuyên mục chính hoặc phụ, mọi trạng thái, chưa xóa |
 | GET | `/api/admin/categories` | `?locale&search&parentId` | Danh sách phẳng theo locale |
 | POST | `/api/admin/categories` | `{ locale?, name, slug?, description?, parentId?, sortOrder, isVisible }` | Chọn parentId khác locale: 422 `locale_mismatch` |
 | PUT | `/api/admin/categories/{id}` | như POST | Bỏ qua `locale` khi PUT |
 | DELETE | `/api/admin/categories/{id}` | `?targetCategoryId=` | Chuyển bài/con rồi xóa mềm |
 | GET | `/api/admin/tags` | `?search` | Thẻ dùng chung 2 website, không có locale |
 | POST / PUT / DELETE | `/api/admin/tags[/{id}]` | `{ name, slug? }` | Thẻ dùng chung |
-| GET | `/api/public/categories/tree` | `?locale=vi\|en` | Cây chuyên mục công khai theo locale |
+| GET | `/api/public/categories/tree` | `?locale=vi\|en` | Cây chuyên mục công khai theo locale. `postCount` chỉ đếm bài khách xem được |
 | GET | `/api/public/categories/{slug}` | `?locale=vi\|en` | Chi tiết chuyên mục theo locale; sai locale: 404 |
 | GET | `/api/public/categories/{slug}/posts` | `?locale&page&pageSize` | Bài viết thuộc chuyên mục theo locale |
 | GET | `/api/public/tags` | – | Khách, thẻ dùng chung |

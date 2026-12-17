@@ -164,6 +164,20 @@ test('chi tiết bài: ghi lượt xem đúng một lần, hiện thẻ và link
   expect(api.calls('/api/public/posts/lich-thi-hk1/view')).toHaveLength(1)
 })
 
+test('lượt xem ghi đúng website: bài tiếng Anh gửi locale=en, bài Việt trùng slug vẫn được ghi riêng', async () => {
+  const api = mockApi({
+    ...guest, ...menu,
+    '/api/public/posts/lich-thi-hk1': (url) => ok(url.includes('locale=en') ? { ...post, id: 'p2', title: 'Final exam schedule' } : post),
+    '/api/public/posts/lich-thi-hk1/view': (url) => ok({ viewCount: url.includes('locale=en') ? 7 : 42 }),
+  })
+  // Route :locale? giữ nguyên component khi đổi website, trường hợp dễ bỏ sót lượt xem nhất.
+  const router = openPublic('/en/posts/lich-thi-hk1', { ...postRoute, path: ':locale?/posts/:slug' } as PageRoute)
+  expect(await screen.findByText(/7 views/)).toBeTruthy()
+  await router.navigate('/posts/lich-thi-hk1')
+  expect(await screen.findByText(/42 lượt xem/)).toBeTruthy()
+  expect(api.calls('/api/public/posts/lich-thi-hk1/view').map(([u]) => String(u).split('?')[1])).toEqual(['locale=en', 'locale=vi'])
+})
+
 test('bài nháp, hết hạn hoặc không tồn tại: trang 404', async () => {
   mockApi({ ...guest, ...menu, '/api/public/posts/ban-nhap': () => reply(404) })
   openPublic('/posts/ban-nhap', postRoute)

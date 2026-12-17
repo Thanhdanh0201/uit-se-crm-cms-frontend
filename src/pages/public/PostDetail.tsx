@@ -117,19 +117,20 @@ function BookmarkButton({ postId }: { postId: string }) {
 export default function PostDetail({ loaderData: { post } }: Route.ComponentProps) {
   const { locale, t, lPath } = useDictionary()
   // Số lượt xem server trả sau khi ghi; chỉ dùng khi còn đúng bài đang mở.
-  const [recorded, setRecorded] = useState<{ slug: string; count: number } | null>(null)
-  const views = recorded?.slug === post.slug ? recorded.count : post.viewCount
+  const [recorded, setRecorded] = useState<{ id: string; count: number } | null>(null)
+  const views = recorded?.id === post.id ? recorded.count : post.viewCount
   const counted = useRef<string | null>(null)
 
   // Ghi lượt xem ở trình duyệt, một lần cho mỗi bài được mở (bot SSR không tính). Server chống lặp theo phiên.
   useEffect(() => {
-    const slug = post.slug
-    if (counted.current === slug) return
-    counted.current = slug
-    api<{ viewCount: number }>(`/api/public/posts/${encodeURIComponent(slug)}/view`, { method: 'POST' })
-      .then((r) => setRecorded({ slug, count: r.viewCount }))
+    const { id, slug } = post
+    // So theo id: hai website có thể có bài trùng slug.
+    if (counted.current === id) return
+    counted.current = id
+    api<{ viewCount: number }>(`/api/public/posts/${encodeURIComponent(slug)}/view?locale=${locale}`, { method: 'POST' })
+      .then((r) => setRecorded({ id, count: r.viewCount }))
       .catch(() => {})
-  }, [post.slug])
+  }, [post, locale])
 
   return (
     <PostArticle
