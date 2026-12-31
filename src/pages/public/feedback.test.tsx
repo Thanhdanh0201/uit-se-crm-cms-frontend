@@ -43,6 +43,20 @@ test('logo header, footer, đối tác; ảnh header lỗi thì hiện lại tê
   expect(partners.getByRole('link').getAttribute('rel')).toBe('noopener noreferrer')
 })
 
+test('chân trang: dùng thông tin Admin nhập, ô trống không hiện; chưa nhập thì dùng mặc định', async () => {
+  const footerInfo = { name: 'Khoa thử', organization: null, address: null, phone: '(028) 1234 5678, máy lẻ 9', email: null, facebookUrl: 'https://example.com/fb', youtubeUrl: null, linkedinUrl: null }
+  openHome({ '/api/public/branding': () => ok({ header: null, footer: null, partners: [], footerInfo }) })
+  const footer = within(await screen.findByRole('contentinfo'))
+  expect(footer.getByText('Khoa thử')).toBeTruthy()
+  expect(footer.getByRole('link', { name: '(028) 1234 5678' }).getAttribute('href')).toBe('tel:+842812345678')
+  expect(footer.getByRole('link', { name: 'Facebook' }).getAttribute('rel')).toBe('noopener noreferrer')
+  expect(footer.queryByRole('link', { name: 'YouTube' })).toBeNull()
+  expect(footer.queryByText(/se@uit/)).toBeNull()
+  cleanup()
+  openHome({ '/api/public/branding': () => ok({ header: null, footer: null, partners: [], footerInfo: null }) })
+  expect(await within(await screen.findByRole('contentinfo')).findByText('se@uit.edu.vn')).toBeTruthy()
+})
+
 test('chưa đặt logo hoặc API logo lỗi: header chữ như cũ, không có dải đối tác', async () => {
   openHome({ '/api/public/branding': () => reply(500) })
   expect(await within(await screen.findByRole('banner')).findByText('Khoa Công nghệ Phần mềm')).toBeTruthy()

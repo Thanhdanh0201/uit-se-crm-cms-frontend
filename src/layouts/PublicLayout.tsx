@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLoaderData, useLocation, useNavigate } from 'react-router'
-import { CaretDown, CaretRight, EnvelopeSimple, Globe, List, MagnifyingGlass, MapPin, Phone } from '@phosphor-icons/react'
+import { CaretDown, CaretRight, EnvelopeSimple, FacebookLogo, Globe, LinkedinLogo, List, MagnifyingGlass, MapPin, Phone, YoutubeLogo } from '@phosphor-icons/react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { getLocaleFromPath, useDictionary } from '../lib/locale'
 import type { Locale } from '../lib/dictionary'
+import { defaultFooterInfo, splitPhone, type FooterInfo } from '../lib/footer'
 import { buttonClass } from '../components/ui/Button'
 import './layout.css'
 
 // GET /api/public/menus/{code} (PublicMenuItemDto): backend đã bỏ mục ẩn và cả nhánh con của mục ẩn, đã sắp xếp.
 // GET /api/public/branding: logo do Admin đặt trong Thư viện media. Chưa đặt thì website hiện tên Khoa bằng chữ.
 export type Logo = { name: string; imageUrl: string; imageAlt: string; linkUrl: string | null }
-export type Branding = { header: Logo | null; footer: Logo | null; partners: Logo[] }
+export type Branding = { header: Logo | null; footer: Logo | null; partners: Logo[]; footerInfo?: FooterInfo | null }
 const NO_BRANDING: Branding = { header: null, footer: null, partners: [] }
 
 export type NavItem = { id: string; label: string; kind: string; url: string | null; children: NavItem[] }
@@ -42,7 +43,7 @@ export async function loader({ request }: { request?: Request } = {}) {
     api<{ items: NavItem[] }>(`/api/public/menus/main?locale=${locale}`)
       .then((menu) => (menu.items.length ? menu.items : fallback))
       .catch(() => fallback),
-    api<Branding>('/api/public/branding').catch(() => NO_BRANDING),
+    api<Branding>(`/api/public/branding?locale=${locale}`).catch(() => NO_BRANDING),
   ])
   return { nav, locale, branding }
 }
@@ -192,6 +193,32 @@ function LogoImage({ logo, className, fallback }: { logo: Logo; className: strin
     if (img?.complete && img.naturalWidth === 0 && img.currentSrc) setFailed(true)
   }, [])
   return failed ? fallback : <img ref={ref} className={className} src={logo.imageUrl} alt={logo.imageAlt || logo.name} onError={() => setFailed(true)} />
+}
+
+// Thông tin chân trang do Admin nhập theo từng website; chưa nhập thì dùng thông tin mặc định của Khoa.
+function FooterAbout({ info }: { info: FooterInfo }) {
+  const phone = info.phone ? splitPhone(info.phone) : null
+  const social = [
+    { name: 'Facebook', url: info.facebookUrl, Icon: FacebookLogo },
+    { name: 'YouTube', url: info.youtubeUrl, Icon: YoutubeLogo },
+    { name: 'LinkedIn', url: info.linkedinUrl, Icon: LinkedinLogo },
+  ].filter((s) => s.url)
+  return (
+    <>
+      <strong>{info.name}</strong>
+      {info.organization && <p>{info.organization}</p>}
+      <ul className="site-footer__contact">
+        {info.address && <li><MapPin size={16} aria-hidden /> <span>{info.address}</span></li>}
+        {phone && <li><Phone size={16} aria-hidden /> <span><a href={`tel:${phone.tel}`}>{phone.number}</a>{phone.note}</span></li>}
+        {info.email && <li><EnvelopeSimple size={16} aria-hidden /> <a href={`mailto:${info.email}`}>{info.email}</a></li>}
+      </ul>
+      {social.length > 0 && (
+        <ul className="site-footer__social">
+          {social.map(({ name, url, Icon }) => <li key={name}><a href={url!} target="_blank" rel="noopener noreferrer" aria-label={name}><Icon size={22} aria-hidden /></a></li>)}
+        </ul>
+      )}
+    </>
+  )
 }
 
 function Partners({ logos, locale }: { logos: Logo[]; locale: Locale }) {
@@ -383,13 +410,7 @@ export default function PublicLayout() {
         <div className="site-footer__inner">
           <div className="site-footer__about">
             {branding.footer && <LogoImage key={branding.footer.imageUrl} logo={branding.footer} className="site-footer__logo" fallback={null} />}
-            <strong>{t.brandName}</strong>
-            <p>{t.brandFullUni}</p>
-            <ul className="site-footer__contact">
-              <li><MapPin size={16} aria-hidden /> Phòng E7.2, tòa nhà E, Trường Đại học Công nghệ Thông tin, Khu phố 34, Phường Linh Xuân, TP. Hồ Chí Minh</li>
-              <li><Phone size={16} aria-hidden /> <a href="tel:+842837252002">(028) 3725 2002</a>, số nội bộ 120</li>
-              <li><EnvelopeSimple size={16} aria-hidden /> <a href="mailto:se@uit.edu.vn">se@uit.edu.vn</a></li>
-            </ul>
+            <FooterAbout info={branding.footerInfo ?? defaultFooterInfo(locale)} />
           </div>
           <nav className="site-footer__links" aria-label={t.footerLinks}>
             {/* Mục cấp 1 của menu chính, cùng nguồn với header. */}

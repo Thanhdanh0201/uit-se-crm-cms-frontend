@@ -228,10 +228,11 @@ Cần biết khi dùng:
 
 | Method | Path | Body / Query | Ghi chú |
 |---|---|---|---|
-| GET | `/api/public/branding` | – | Khách. `{ header, footer, partners }`, mỗi logo `{ name, imageUrl, imageAlt, linkUrl }` |
+| GET | `/api/public/branding` | `?locale=vi\|en` (mặc định vi) | Khách. `{ header, footer, partners, footerInfo }`, mỗi logo `{ name, imageUrl, imageAlt, linkUrl }`. Logo dùng chung hai website, `footerInfo` theo locale và là null khi chưa nhập |
 | GET / POST | `/api/admin/brand-logos` | `{ slot: header\|footer\|partner, name, mediaId, linkUrl?, isVisible }` | Admin. 409 `logo_slot_taken`, 422 `too_many_partners` (30) |
 | PUT / DELETE | `/api/admin/brand-logos/{id}` | như POST | Admin |
 | PUT | `/api/admin/brand-logos/order` | `{ ids }` | Toàn bộ id đối tác theo thứ tự mới |
+| GET / PUT | `/api/admin/footer-info/{vi\|en}` | `{ name, organization?, address?, phone?, email?, facebookUrl?, youtubeUrl?, linkedinUrl? }` | Admin. GET trả null khi chưa nhập. `phone` bắt đầu bằng số máy, có thể kèm ghi chú; link chỉ nhận http/https. PUT ghi đè toàn bộ |
 | GET | `/api/public/tech-news` | `?locale&limit=6` | Khách. `[{ title, url, summary, imageUrl, source, publishedAt }]` |
 | GET / POST | `/api/admin/rss-feeds` | GET `?locale`; POST `{ locale?, name, url, isVisible }` | Admin. `{ id, locale, name, url, isVisible, itemCount, lastFetchedAt, lastError }`. URL không đọc được: 400 `errors.Url` |
 | PUT / DELETE | `/api/admin/rss-feeds/{id}` | như POST | Admin. Bỏ qua `locale` khi PUT |

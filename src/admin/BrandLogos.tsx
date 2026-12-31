@@ -5,6 +5,7 @@ import { api, ApiError } from '../lib/api'
 import { useListParams } from '../lib/useListParams'
 import { isSafeLink } from '../pages/admin/HomeSlides'
 import { moveId } from '../pages/admin/HomeSections'
+import FooterInfoForm from './FooterInfoForm'
 import { ImageField, type PickedImage } from './ImageField'
 import { fieldErrors, mediaErrorMessage } from './media'
 
@@ -169,6 +170,7 @@ export default function BrandLogos() {
           )}
         </>
       )}
+      <FooterInfoForm />
 
       <Drawer
         open={list.action === 'create' || !!editing}

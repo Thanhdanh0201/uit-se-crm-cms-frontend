@@ -106,6 +106,29 @@ test('logo: mục chỉ Admin thấy, đổi thứ tự đối tác, gỡ logo c
   await waitFor(() => expect(api.calls('/api/admin/brand-logos/h').map(method)).toEqual(['DELETE']))
 })
 
+test('chân trang: chưa nhập thì điền sẵn thông tin mặc định; lưu đúng website, ô trống gửi null; chặn link sai', async () => {
+  const api = mockApi({
+    ...as('admin'),
+    '/api/admin/brand-logos': () => ok([]),
+    '/api/admin/footer-info/vi': () => ok(null),
+  })
+  renderPage('/admin/media?tab=logos', '/admin/media', <App><Media /></App>)
+  expect(((await screen.findByLabelText('Email liên hệ')) as HTMLInputElement).value).toBe('se@uit.edu.vn')
+  await userEvent.clear(screen.getByLabelText('Địa chỉ'))
+  await userEvent.type(screen.getByLabelText('Facebook'), 'javascript:alert(1)')
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu chân trang' }))
+  expect(await screen.findByText('Đường dẫn phải bắt đầu bằng http:// hoặc https://.')).toBeTruthy()
+  expect(api.calls('/api/admin/footer-info/vi')).toHaveLength(1)
+
+  await userEvent.clear(screen.getByLabelText('Facebook'))
+  await userEvent.type(screen.getByLabelText('Facebook'), 'https://example.com/fb')
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu chân trang' }))
+  await waitFor(() => expect(api.calls('/api/admin/footer-info/vi')).toHaveLength(2))
+  const put = api.calls('/api/admin/footer-info/vi')[1]
+  expect(method(put)).toBe('PUT')
+  expect(bodyOf(put)).toMatchObject({ name: 'Khoa Công nghệ Phần mềm', address: null, facebookUrl: 'https://example.com/fb', youtubeUrl: null })
+})
+
 test('biên tập viên mở ?tab=logos: chỉ thấy thư viện, không gọi API logo', async () => {
   const api = mockApi({ ...as('editor'), '/api/media': () => page([]) })
   renderPage('/admin/media?tab=logos', '/admin/media', <App><Media /></App>)

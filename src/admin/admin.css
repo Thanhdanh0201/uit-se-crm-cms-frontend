@@ -280,3 +280,7 @@ span.tree-toggle { cursor: default; }
 .rich-editor__swatch { width: 24px; height: 24px; border-radius: var(--radius-control); border: 1px solid var(--color-border-strong); cursor: pointer; }
 .rich-editor__swatch:hover { outline: 2px solid var(--color-primary); outline-offset: 1px; }
 .rich-editor__table-tools { width: 100%; padding-top: var(--space-1); border-top: 1px dashed var(--color-border); }
+
+/* Thông tin chân trang: hai cột trên màn rộng, một cột trên điện thoại. */
+.footer-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); column-gap: var(--space-4); max-width: 960px; }
+.footer-info__wide { grid-column: 1 / -1; }
