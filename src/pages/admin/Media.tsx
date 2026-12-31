@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Alert, App, Button, Card, Checkbox, Descriptions, Drawer, Empty, Flex, Form, Input, Modal, Pagination, Segmented, Skeleton, Space, Table } from 'antd'
+import { Alert, App, Button, Card, Checkbox, Descriptions, Drawer, Empty, Flex, Form, Input, Modal, Pagination, Segmented, Skeleton, Space, Table, Tabs } from 'antd'
 import { ListBullets, Plus, SquaresFour, Trash, YoutubeLogo } from '@phosphor-icons/react'
 import { api, ApiError } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { noIndex } from '../../lib/seo'
 import { useListParams } from '../../lib/useListParams'
 import { MediaGrid, Thumb } from '../../admin/MediaGrid'
+import BrandLogos from '../../admin/BrandLogos'
 import { MediaUploader } from '../../admin/MediaUploader'
 import {
   fieldErrors,
@@ -29,7 +30,26 @@ const STATUS_LABEL: Record<string, string> = { draft: 'Nháp', pending: 'Chờ d
 type MetaValues = { name: string; altText?: string; description?: string }
 type VideoValues = { url: string; name: string; description?: string }
 
+// Admin có thêm mục "Logo và nhận diện" (?tab=logos). Biên tập viên chỉ thấy thư viện.
 export default function Media() {
+  const { user } = useAuth()
+  const { params, replace } = useListParams()
+  if (user?.role !== 'admin') return <MediaLibrary />
+  const tab = params.get('tab') === 'logos' ? 'logos' : 'library'
+  return (
+    <>
+      <Tabs
+        activeKey={tab}
+        // Hai mục dùng chung tham số action/id trên URL: đổi mục thì bắt đầu với URL sạch.
+        onChange={(k) => replace(new URLSearchParams(k === 'logos' ? { tab: 'logos' } : {}))}
+        items={[{ key: 'library', label: 'Thư viện' }, { key: 'logos', label: 'Logo và nhận diện' }]}
+      />
+      {tab === 'logos' ? <Card><BrandLogos /></Card> : <MediaLibrary />}
+    </>
+  )
+}
+
+function MediaLibrary() {
   const { message, modal } = App.useApp()
   const { user: me } = useAuth()
   const list = useListParams(MEDIA_PAGE_SIZE)
@@ -182,7 +202,7 @@ export default function Media() {
 
   const filtered = Boolean(list.keyword || kind !== 'all' || mine)
   const items = data?.items ?? []
-  const usageList = usages ? [...usages.coverOf.map((u) => ({ ...u, where: 'Ảnh đại diện bài' })), ...usages.posts.map((u) => ({ ...u, where: 'Nội dung bài' })), ...usages.pages.map((u) => ({ ...u, where: 'Trang' })), ...(usages.slides ?? []).map((u) => ({ ...u, where: 'Slide trang chủ' }))] : []
+  const usageList = usages ? [...usages.coverOf.map((u) => ({ ...u, where: 'Ảnh đại diện bài' })), ...usages.posts.map((u) => ({ ...u, where: 'Nội dung bài' })), ...usages.pages.map((u) => ({ ...u, where: 'Trang' })), ...(usages.slides ?? []).map((u) => ({ ...u, where: 'Slide trang chủ' })), ...(usages.logos ?? []).map((u) => ({ ...u, where: 'Logo website' }))] : []
 
   return (
     <Card

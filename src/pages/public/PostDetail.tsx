@@ -7,6 +7,7 @@ import { useAuth } from '../../lib/auth'
 import { getLocaleFromPath, useDictionary } from '../../lib/locale'
 import { noIndex, seo, siteUrl } from '../../lib/seo'
 import Button, { buttonClass } from '../../components/ui/Button'
+import Comments from '../../components/Comments'
 import { PostArticle, type ContentMedia, type RichNode } from '../../components/PostArticle'
 
 // GET /api/public/posts/{slug} (backend PostViewDto). Chỉ bài đã xuất bản, đã tới giờ và chưa hết hạn; còn lại 404.
@@ -133,6 +134,7 @@ export default function PostDetail({ loaderData: { post } }: Route.ComponentProp
   }, [post, locale])
 
   return (
+    <>
     <PostArticle
       post={{ ...post, categoryName: post.category.name }}
       footer={
@@ -158,5 +160,8 @@ export default function PostDetail({ loaderData: { post } }: Route.ComponentProp
         </footer>
       }
     />
+    {/* key: sang bài khác thì bỏ hết ô đang gõ và trang đang xem. */}
+    <Comments key={post.id} postId={post.id} />
+    </>
   )
 }

@@ -6,7 +6,8 @@ export default defineConfig({
   // Vitest không cần plugin React Router (plugin này đòi file routes).
   plugins: [!process.env.VITEST && reactRouter()],
   server: {
-    proxy: { '/api': 'http://localhost:5179' },
+    // API_URL: cùng biến SSR đang dùng, để trỏ cả hai sang backend ở cổng khác.
+    proxy: { '/api': process.env.API_URL || 'http://localhost:5179' },
     // Cho phép mở dev server qua Cloudflare Tunnel (demo tạm). Vite mặc định chặn host lạ.
     allowedHosts: ['.trycloudflare.com'],
   },

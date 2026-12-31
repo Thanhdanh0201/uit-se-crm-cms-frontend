@@ -108,6 +108,20 @@ function ReviewDetailContent() {
     }
   }
 
+  async function toggleComments(enabled: boolean) {
+    if (!post || busy) return
+    setBusy(true)
+    try {
+      await api(`/api/admin/posts/${post.id}/comments-enabled`, { method: 'PUT', json: { enabled } })
+      message.success(enabled ? 'Đã bật bình luận cho bài này.' : 'Đã tắt bình luận cho bài này.')
+      await load()
+    } catch (err) {
+      message.error(postErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   if (error) {
     return <Card><Alert type="error" showIcon title="Không mở được bài viết" description={error} action={<Button size="small" onClick={load}>Thử lại</Button>} /></Card>
   }
@@ -204,6 +218,17 @@ function ReviewDetailContent() {
               <label htmlFor="priority">Độ ưu tiên (số lớn hiện trước)</label>
               <InputNumber id="priority" min={0} max={1000} value={featured.priority} disabled={busy || !featured.isFeatured} onChange={(v) => setFeatured((f) => ({ ...f, priority: v ?? 0 }))} />
               <Button disabled={!featuredChanged} loading={busy} onClick={saveFeatured}>Lưu</Button>
+            </Flex>
+          </Card>
+
+          <Card title="Bình luận" size="small">
+            <Flex vertical gap={8}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Switch checked={post.commentsEnabled !== false} onChange={toggleComments} disabled={busy} />
+                Cho phép bình luận dưới bài này
+              </label>
+              <span className="muted" style={{ fontSize: 'var(--text-xs)' }}>Tắt thì bình luận cũ vẫn hiện, không ai gửi thêm được.</span>
+              <Link to={`/admin/comments?postId=${post.id}`}>Xem bình luận của bài</Link>
             </Flex>
           </Card>
 

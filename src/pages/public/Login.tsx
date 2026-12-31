@@ -7,8 +7,9 @@ import type { Locale } from '../../lib/dictionary'
 import { getLocaleFromPath, useLocale } from '../../lib/locale'
 import { noIndex } from '../../lib/seo'
 import { focusFirstError, validateLogin, type FieldErrors, type LoginInput } from '../../lib/validate'
+import { GoogleLogo } from '@phosphor-icons/react'
 import Alert from '../../components/ui/Alert'
-import Button from '../../components/ui/Button'
+import Button, { buttonClass } from '../../components/ui/Button'
 import { PasswordField, TextField } from '../../components/ui/Field'
 import '../../styles/auth.css'
 
@@ -30,6 +31,15 @@ const TEXT = {
     passwordRequired: 'Nhập mật khẩu.',
     submit: 'Đăng nhập',
     submitting: 'Đang đăng nhập',
+    or: 'hoặc',
+    google: 'Đăng nhập bằng Google',
+    googleHint: 'Dành cho sinh viên có email @gm.uit.edu.vn. Lần đầu đăng nhập, tài khoản được tạo tự động.',
+    googleErrors: {
+      google_unavailable: 'Đăng nhập bằng Google chưa sẵn sàng. Vui lòng dùng tên đăng nhập và mật khẩu.',
+      google_failed: 'Đăng nhập bằng Google không thành công. Vui lòng thử lại.',
+      google_email_not_allowed: 'Email Google này chưa được phép. Hãy chọn email sinh viên UIT (@gm.uit.edu.vn).',
+      account_locked: 'Tài khoản đang bị khóa. Vui lòng liên hệ Văn phòng Khoa.',
+    } as Record<string, string>,
     help: 'Quên mật khẩu hoặc tài khoản bị khóa? Liên hệ Văn phòng Khoa qua',
     helpAction: 'để được cấp lại.',
   },
@@ -43,6 +53,15 @@ const TEXT = {
     passwordRequired: 'Enter password.',
     submit: 'Sign In',
     submitting: 'Signing in',
+    or: 'or',
+    google: 'Sign in with Google',
+    googleHint: 'For students with an @gm.uit.edu.vn email. Your account is created on first sign-in.',
+    googleErrors: {
+      google_unavailable: 'Google sign-in is not available yet. Please use your username and password.',
+      google_failed: 'Google sign-in did not succeed. Please try again.',
+      google_email_not_allowed: 'This Google email is not allowed. Choose your UIT student email (@gm.uit.edu.vn).',
+      account_locked: 'Your account is locked. Please contact the Faculty Office.',
+    } as Record<string, string>,
     help: 'Forgot password or locked account? Contact the Faculty Office via',
     helpAction: 'for assistance.',
   },
@@ -101,6 +120,11 @@ export default function Login() {
   const t = TEXT[locale]
   const next = safeNext(params.get('next'))
 
+  // Backend chuyển về đây kèm mã lỗi khi đăng nhập Google hỏng. Mã lạ thì bỏ qua, không in chữ từ URL ra trang.
+  const googleError = Object.hasOwn(t.googleErrors, params.get('error') ?? '') ? t.googleErrors[params.get('error')!] : undefined
+  // Điều hướng cả trang (không phải fetch) vì Google cần mở trang đăng nhập riêng.
+  const googleUrl = `${import.meta.env.VITE_API_BASE_URL ?? ''}/api/auth/google?next=${encodeURIComponent(next ?? (locale === 'en' ? '/en' : '/'))}`
+
   const target = user ? targetFor(user, next, locale) : null
   if (target && !pending) return <Navigate to={target.to} state={target.state} replace />
 
@@ -149,6 +173,7 @@ export default function Login() {
 
         <form className="auth__card stack" onSubmit={onSubmit} noValidate aria-busy={pending || undefined}>
           {sessionExpired && !errors.form && <Alert tone="warning">{t.sessionExpired}</Alert>}
+          {googleError && !errors.form && <Alert tone="danger">{googleError}</Alert>}
           {errors.form && <Alert tone="danger">{errors.form}</Alert>}
 
           <fieldset className="auth__fields" disabled={pending}>
@@ -166,6 +191,12 @@ export default function Login() {
           </fieldset>
 
           <Button type="submit" size="lg" block loading={pending}>{pending ? t.submitting : t.submit}</Button>
+
+          <div className="auth__or" aria-hidden><span>{t.or}</span></div>
+          <div className="auth__google">
+            <a href={googleUrl} className={buttonClass('secondary', 'lg', true)}><GoogleLogo size={20} weight="bold" aria-hidden /> {t.google}</a>
+            <p className="auth__help">{t.googleHint}</p>
+          </div>
 
           <p className="auth__help">
             {t.help} <a href="mailto:se@uit.edu.vn">se@uit.edu.vn</a> {t.helpAction}

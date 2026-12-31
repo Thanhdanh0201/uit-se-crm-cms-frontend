@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { Link, useRouteLoaderData } from 'react-router'
-import { ArrowRight, CalendarDots, ChatCircleText, FolderSimple, MapPin, Megaphone, Newspaper } from '@phosphor-icons/react'
+import { ArrowRight, ArrowSquareOut, CalendarDots, ChatCircleText, FolderSimple, MapPin, Megaphone, Newspaper } from '@phosphor-icons/react'
 import type { Route } from './+types/Home'
 import { api } from '../../lib/api'
 import { formatDate } from '../../lib/dictionary'
@@ -18,13 +19,17 @@ import './home.css'
 // GET /api/public/categories/tree (CategoryTreeDto): chỉ chuyên mục đang hiện.
 type CategoryNode = { id: string; name: string; slug: string; description: string | null; postCount: number }
 
+// GET /api/public/tech-news: tin gom từ nguồn RSS do Admin quản lý. Chỉ có tiêu đề, tóm tắt ngắn và link về báo gốc.
+type TechNews = { title: string; url: string; summary: string | null; imageUrl: string | null; source: string; publishedAt: string | null }
+
 export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url)
   const locale = getLocaleFromPath(url.pathname)
   // Gọi song song. Chuyên mục lỗi thì chỉ mất khối Truy cập nhanh, không làm hỏng cả trang.
-  const [home, categories] = await Promise.all([
+  const [home, categories, techNews] = await Promise.all([
     api<HomeData>(`/api/public/home?locale=${locale}`).catch(() => null),
     api<CategoryNode[]>(`/api/public/categories/tree?locale=${locale}`).catch(() => [] as CategoryNode[]),
+    api<TechNews[]>(`/api/public/tech-news?locale=${locale}&limit=6`).catch(() => [] as TechNews[]),
   ])
   const now = new Date()
   const data = home ?? EMPTY_HOME
@@ -33,6 +38,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     locale,
     failed: !home,
     ...data,
+    techNews,
     slides: data.slides ?? [],
     bottomSlides: data.bottomSlides ?? [],
     events: data.events.map((e) => ({ ...e, status: eventStatus(e, now, locale) })),
@@ -49,6 +55,12 @@ function PostDate({ iso, locale }: { iso: string; locale: 'vi' | 'en' }) {
 
 function Cover({ post, className }: { post: PostCard; className: string }) {
   return <CoverThumb src={post.coverUrl} className={className} />
+}
+
+// Ảnh nằm trên máy chủ của báo: không gửi referrer, ảnh lỗi hoặc bị chặn thì bỏ khung ảnh.
+function NewsImage({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false)
+  return failed ? null : <img className="home-tech__img" src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
 }
 
 export default function Home({ loaderData: home }: Route.ComponentProps) {
@@ -220,6 +232,33 @@ export default function Home({ loaderData: home }: Route.ComponentProps) {
                   </span>
                   <Badge tone={e.status.tone}>{e.status.label}</Badge>
                 </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {home.techNews.length > 0 && (
+        <section className="home-block" aria-labelledby="tech-title">
+          <header className="home-block__head">
+            <h2 id="tech-title">{locale === 'en' ? 'Technology news' : 'Tin công nghệ'}</h2>
+            <span className="muted home-tech__note">{locale === 'en' ? 'Collected from tech publications' : 'Tổng hợp từ các báo công nghệ'}</span>
+          </header>
+          <ul className="home-tech">
+            {home.techNews.map((n) => (
+              <li key={n.url}>
+                <a href={n.url} target="_blank" rel="noopener noreferrer" className="home-tech__item">
+                  {n.imageUrl && <NewsImage src={n.imageUrl} />}
+                  <span className="home-tech__body">
+                    <strong>{n.title}</strong>
+                    {n.summary && <span className="home-tech__summary">{n.summary}</span>}
+                    <span className="muted home-tech__meta">
+                      {n.source}{n.publishedAt && <>, <PostDate iso={n.publishedAt} locale={locale} /></>}
+                      <ArrowSquareOut size={14} aria-hidden />
+                      <span className="visually-hidden">{locale === 'en' ? '(opens in a new tab)' : '(mở trong thẻ mới)'}</span>
+                    </span>
+                  </span>
+                </a>
               </li>
             ))}
           </ul>

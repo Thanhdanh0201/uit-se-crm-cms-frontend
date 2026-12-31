@@ -41,6 +41,7 @@ export const ADMIN_MENU: MenuGroup[] = [
       { path: '/admin/categories', label: 'Chuyên mục và thẻ', roles: A },
       { path: '/admin/home-sections', label: 'Trang chủ', roles: A },
       { path: '/admin/home-slides', label: 'Slider trang chủ', roles: A },
+      { path: '/admin/rss-feeds', label: 'Tin công nghệ (RSS)', roles: A },
     ],
   },
   {
@@ -49,6 +50,7 @@ export const ADMIN_MENU: MenuGroup[] = [
     items: [
       { path: '/admin/events', label: 'Sự kiện', roles: A },
       { path: '/admin/contacts', label: 'Liên hệ', roles: A },
+      { path: '/admin/comments', label: 'Bình luận', roles: A },
     ],
   },
   {

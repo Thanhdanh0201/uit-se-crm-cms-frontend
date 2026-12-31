@@ -276,3 +276,23 @@
 .site-footer__links { display: flex; flex-direction: column; gap: var(--space-2); }
 .site-footer__links a { color: var(--color-text-subtle); text-decoration: none; }
 .site-footer__links a:hover { color: var(--color-primary); text-decoration: underline; }
+
+/* Logo do Admin đặt (Thư viện media, mục Logo và nhận diện). Khung cố định chiều cao để logo tỉ lệ nào cũng gọn. */
+.brand__logo { display: block; height: 44px; width: auto; max-width: min(240px, 46vw); object-fit: contain; object-position: left center; }
+.site-footer__logo { display: block; height: 64px; width: auto; max-width: 100%; object-fit: contain; object-position: left center; align-self: flex-start; margin-bottom: var(--space-2); }
+
+.site-partners { margin-top: var(--space-8); background: var(--color-surface); border-top: 1px solid var(--color-border); }
+.site-partners + .site-footer { margin-top: 0; }
+.site-partners__inner { max-width: var(--container); margin: 0 auto; padding: var(--space-6) var(--space-4); }
+.site-partners h2 { margin: 0 0 var(--space-5); font-size: var(--text-lg); text-align: center; }
+.site-partners ul { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-5) var(--space-7); margin: 0; padding: 0; list-style: none; }
+.site-partners a { display: block; border-radius: var(--radius-control); color: var(--color-text-subtle); text-decoration: none; }
+.site-partners__img { display: block; height: 48px; width: auto; max-width: 160px; object-fit: contain; }
+.site-partners a:hover .site-partners__img { opacity: 0.8; }
+@media (max-width: 479px) {
+  .site-partners ul { gap: var(--space-5) var(--space-4); }
+  .site-partners__img { height: 36px; max-width: 136px; }
+}
+/* Trang đăng nhập có ảnh nền tràn viền: không chèn dải đối tác. */
+main:has(.login-scene) + .site-partners { display: none; }
+main:has(.login-scene) ~ .site-footer { margin-top: 0; }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLoaderData, useLocation, useNavigate } from 'react-router'
 import { CaretDown, CaretRight, EnvelopeSimple, Globe, List, MagnifyingGlass, MapPin, Phone } from '@phosphor-icons/react'
 import { api } from '../lib/api'
@@ -9,6 +9,11 @@ import { buttonClass } from '../components/ui/Button'
 import './layout.css'
 
 // GET /api/public/menus/{code} (PublicMenuItemDto): backend đã bỏ mục ẩn và cả nhánh con của mục ẩn, đã sắp xếp.
+// GET /api/public/branding: logo do Admin đặt trong Thư viện media. Chưa đặt thì website hiện tên Khoa bằng chữ.
+export type Logo = { name: string; imageUrl: string; imageAlt: string; linkUrl: string | null }
+export type Branding = { header: Logo | null; footer: Logo | null; partners: Logo[] }
+const NO_BRANDING: Branding = { header: null, footer: null, partners: [] }
+
 export type NavItem = { id: string; label: string; kind: string; url: string | null; children: NavItem[] }
 
 // Menu dự phòng khi chưa tạo menu "main" trong trang quản trị hoặc không gọi được API.
@@ -33,12 +38,13 @@ export async function loader({ request }: { request?: Request } = {}) {
     locale = getLocaleFromPath(window.location.pathname)
   }
   const fallback = getFallback(locale)
-  try {
-    const menu = await api<{ items: NavItem[] }>(`/api/public/menus/main?locale=${locale}`)
-    return { nav: menu.items.length ? menu.items : fallback, locale }
-  } catch {
-    return { nav: fallback, locale }
-  }
+  const [nav, branding] = await Promise.all([
+    api<{ items: NavItem[] }>(`/api/public/menus/main?locale=${locale}`)
+      .then((menu) => (menu.items.length ? menu.items : fallback))
+      .catch(() => fallback),
+    api<Branding>('/api/public/branding').catch(() => NO_BRANDING),
+  ])
+  return { nav, locale, branding }
 }
 
 // Tự động revalidate layout loader khi chuyển giữa site tiếng Việt (/) và tiếng Anh (/en)
@@ -176,6 +182,39 @@ function MobileNavBranch({ item, locale, onNavigate }: { item: NavItem; locale: 
   )
 }
 
+// Ảnh logo là URL có hạn: lỗi tải thì hiện nội dung thay thế (tên bằng chữ) thay vì ảnh vỡ.
+function LogoImage({ logo, className, fallback }: { logo: Logo; className: string; fallback: ReactNode }) {
+  const [failed, setFailed] = useState(false)
+  const ref = useRef<HTMLImageElement>(null)
+  // Ảnh có thể đã lỗi trước khi React gắn onError (HTML render từ server).
+  useEffect(() => {
+    const img = ref.current
+    if (img?.complete && img.naturalWidth === 0 && img.currentSrc) setFailed(true)
+  }, [])
+  return failed ? fallback : <img ref={ref} className={className} src={logo.imageUrl} alt={logo.imageAlt || logo.name} onError={() => setFailed(true)} />
+}
+
+function Partners({ logos, locale }: { logos: Logo[]; locale: Locale }) {
+  if (logos.length === 0) return null
+  return (
+    <section className="site-partners" aria-labelledby="partners-title">
+      <div className="site-partners__inner">
+        <h2 id="partners-title">{locale === 'en' ? 'Our partners' : 'Đối tác của Khoa'}</h2>
+        <ul>
+          {logos.map((p, i) => {
+            const image = <LogoImage logo={p} className="site-partners__img" fallback={<span>{p.name}</span>} />
+            return (
+              <li key={`${i}-${p.name}`}>
+                {p.linkUrl ? <a href={p.linkUrl} target="_blank" rel="noopener noreferrer" title={p.name}>{image}</a> : image}
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
 export default function PublicLayout() {
   const { user, logout, loggingOut } = useAuth()
   const navigate = useNavigate()
@@ -211,6 +250,14 @@ export default function PublicLayout() {
   }, [locale, loaderData])
 
   const nav = (loaderData?.locale === locale ? loaderData.nav : clientNav) ?? getFallback(locale)
+
+  const branding = loaderData?.branding ?? NO_BRANDING
+  const brandText = (
+    <>
+      <strong>{t.brandName}</strong>
+      <small>{t.brandSub}</small>
+    </>
+  )
 
   // Đóng menu mobile sau khi chuyển trang.
   useEffect(() => {
@@ -273,9 +320,8 @@ export default function PublicLayout() {
       <a href="#main" className="skip-link">{t.skipLink}</a>
       <header className="site-header">
         <div className="site-header__inner">
-          <Link to={locale === 'en' ? '/en' : '/'} className="brand">
-            <strong>{t.brandName}</strong>
-            <small>{t.brandSub}</small>
+          <Link to={locale === 'en' ? '/en' : '/'} className="brand" aria-label={branding.header ? t.brandName : undefined}>
+            {branding.header ? <LogoImage key={branding.header.imageUrl} logo={branding.header} className="brand__logo" fallback={brandText} /> : brandText}
           </Link>
 
           <nav
@@ -331,9 +377,12 @@ export default function PublicLayout() {
         <Outlet />
       </main>
 
+      <Partners logos={branding.partners} locale={locale} />
+
       <footer className="site-footer">
         <div className="site-footer__inner">
           <div className="site-footer__about">
+            {branding.footer && <LogoImage key={branding.footer.imageUrl} logo={branding.footer} className="site-footer__logo" fallback={null} />}
             <strong>{t.brandName}</strong>
             <p>{t.brandFullUni}</p>
             <ul className="site-footer__contact">

@@ -1,5 +1,13 @@
 # Trạng thái frontend
 
+## Góp ý sau demo (31/12/2026, branch `feat/demo-feedback`, chờ nghiệm thu)
+- Trang chủ có khối Tin công nghệ từ RSS (tiêu đề, tóm tắt, nguồn, mở bài gốc ở tab mới). Quản trị nguồn ở `/admin/rss-feeds`, riêng cho từng website.
+- Logo Khoa ở đầu trang và chân trang, dải logo đối tác. Quản trị ở `/admin/media?tab=logos`. Chưa đặt logo hoặc ảnh lỗi thì hiện tên Khoa bằng chữ.
+- Bình luận dưới bài viết (`src/components/Comments.tsx`): viết, trả lời, sửa, xóa, báo cáo. Quản trị ở `/admin/comments`; bật tắt theo bài ở trang duyệt bài.
+- Trang Người dùng: lọc theo quyền bình luận, đặt quyền riêng từng người, danh sách email được phép (`?action=rules`). Tên đăng nhập gộp vào cột Họ tên để đủ chỗ cho cột Bình luận.
+- Trang đăng nhập có nút Đăng nhập bằng Google.
+- Logo trong `public/demo/` là ảnh mẫu cho demo, cần thay bằng logo chính thức trong thư viện media.
+
 ## Đã hoàn thành (Sprint 1)
 - Khởi tạo Vite + React 19 + TypeScript (strict), react-router 8, Vitest, oxlint.
 - Local: Vite proxy `/api` sang backend `http://localhost:5179`. Production: frontend gọi backend qua `VITE_API_BASE_URL`; backend cho phép origin frontend đã cấu hình trong `FRONTEND_ORIGINS`.

@@ -38,6 +38,8 @@ export type PostDetail = Omit<PostListItem, 'primaryCategory'> & {
   media: Record<string, PostMedia>
   expiresAt: string | null
   createdAt: string
+  // Admin bật tắt bình luận theo bài. Backend cũ không trả trường này.
+  commentsEnabled?: boolean
 }
 
 // Cùng dạng với trang chi tiết công khai: xem trước và trang public dùng chung một DTO.
