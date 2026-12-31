@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react'
-import { Alert, App, Button, Card, Drawer, Empty, Flex, Form, Input, Popconfirm, Segmented, Select, Skeleton, Space, Table, Tag } from 'antd'
-import { FileXls, Key, LockSimple, LockSimpleOpen, PencilSimple, Plus, Trash } from '@phosphor-icons/react'
+import { Alert, App, Button, Card, Drawer, Empty, Flex, Form, Grid, Input, Popconfirm, Segmented, Select, Skeleton, Space, Table, Tag } from 'antd'
+import { EnvelopeSimple, FileXls, Key, LockSimple, LockSimpleOpen, PencilSimple, Plus, Trash } from '@phosphor-icons/react'
 import { api, ApiError } from '../../lib/api'
 import { RequireRole, useAuth, type Role } from '../../lib/auth'
 import { noIndex } from '../../lib/seo'
 import { useListParams } from '../../lib/useListParams'
 import { ROLE_COLOR, ROLE_LABEL, ROLES } from '../../admin/roles'
 import ResetPasswordModal from '../../admin/ResetPasswordModal'
+import CommentEmailRulesDrawer from '../../admin/CommentEmailRulesDrawer'
 import UserImportDrawer from '../../admin/UserImportDrawer'
 
 export const meta = () => noIndex('Người dùng')
 
 // DTO theo Business/DTOs/Admin (backend).
-export type UserRow = { id: string; email: string; username: string; fullName: string; role: Role; isActive: boolean; createdAt: string }
+export type UserRow = { id: string; email: string; username: string; fullName: string; role: Role; isActive: boolean; createdAt: string; commentAccess?: 'allow' | 'block' | null; canComment?: boolean }
 type UsersPage = { items: UserRow[]; totalItems: number; page: number; pageSize: number }
 type FormValues = { fullName: string; email?: string; username: string; password?: string; role: Role }
 
@@ -39,6 +40,8 @@ export function usersQuery(params: URLSearchParams): string {
   const status = params.get('status')
   if (status === 'active') q.set('isActive', 'true')
   if (status === 'locked') q.set('isActive', 'false')
+  const canComment = params.get('canComment')
+  if (canComment === 'true' || canComment === 'false') q.set('canComment', canComment)
   return q.toString()
 }
 
@@ -62,6 +65,8 @@ function UsersPageContent() {
   const { message, modal } = App.useApp()
   const { user: me } = useAuth()
   const list = useListParams()
+  // Màn đủ rộng: ghim cột thao tác để không phải cuộn ngang mới thấy.
+  const pinActions = Grid.useBreakpoint().md ? ('right' as const) : undefined
 
   // Chuẩn hóa URL params: page=-5, pageSize=99999, role=hacker... → giá trị hợp lệ.
   // Chạy một lần khi mount hoặc khi params thay đổi, thay thế URL bẩn bằng URL sạch.
@@ -78,9 +83,11 @@ function UsersPageContent() {
     if (role && (ROLES as string[]).includes(role)) clean.set('role', role)
     const status = p.get('status')
     if (status === 'active' || status === 'locked') clean.set('status', status)
+    const canComment = p.get('canComment')
+    if (canComment === 'true' || canComment === 'false') clean.set('canComment', canComment)
     // Giữ action/id cho drawer
     const action = p.get('action')
-    if (action === 'create' || action === 'edit' || action === 'import') clean.set('action', action)
+    if (action === 'create' || action === 'edit' || action === 'import' || action === 'rules') clean.set('action', action)
     const id = p.get('id')
     if (action === 'edit' && id) clean.set('id', id)
 
@@ -91,6 +98,7 @@ function UsersPageContent() {
 
   const status = list.params.get('status') ?? 'all'
   const roleFilter = list.params.get('role')
+  const commentFilter = list.params.get('canComment')
   const query = usersQuery(list.params)
 
   const [data, setData] = useState<UsersPage | null>(null)
@@ -257,7 +265,25 @@ function UsersPageContent() {
     }
   }
 
-  const filtered = Boolean(list.keyword || roleFilter || status !== 'all')
+  // Quyền bình luận riêng từng người, ưu tiên hơn danh sách email. Chặn thì hỏi lại trước.
+  async function setCommentAccess(row: UserRow, value: 'rule' | 'allow' | 'block') {
+    const access = value === 'rule' ? null : value
+    if (access === (row.commentAccess ?? null) || busyId) return
+    if (access === 'block' && !(await modal.confirm({ title: `Chặn ${row.fullName} bình luận?`, content: 'Người này không viết hoặc sửa bình luận được nữa. Bình luận cũ vẫn hiện cho tới khi bạn ẩn hoặc xóa.', okText: 'Chặn', okButtonProps: { danger: true }, cancelText: 'Hủy' }))) return
+    setBusyId(row.id)
+    try {
+      await api(`/api/admin/users/${row.id}/comment-access`, { method: 'PATCH', json: { access } })
+      message.success(`Đã đổi quyền bình luận của ${row.fullName}.`)
+      reload()
+    } catch (err) {
+      message.error(userErrorMessage(err))
+      if (err instanceof ApiError && err.status === 404) reload()
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const filtered = Boolean(list.keyword || roleFilter || commentFilter || status !== 'all')
 
   return (
     <Card
@@ -280,15 +306,25 @@ function UsersPageContent() {
             options={ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
             style={{ width: 150 }}
           />
+          <Select
+            allowClear
+            placeholder="Quyền bình luận"
+            aria-label="Lọc theo quyền bình luận"
+            value={commentFilter ?? undefined}
+            onChange={(v) => list.update({ canComment: v ?? null })}
+            options={[{ value: 'true', label: 'Được bình luận' }, { value: 'false', label: 'Không được bình luận' }]}
+            style={{ width: 190 }}
+          />
           <Input.Search
             key={list.keyword}
             allowClear
             defaultValue={list.keyword}
-            placeholder="Tìm theo họ tên, tên đăng nhập"
+            placeholder="Tìm họ tên, tên đăng nhập, email"
             aria-label="Tìm người dùng"
             onSearch={(v) => list.update({ keyword: v.trim() })}
             style={{ width: 260 }}
           />
+          <Button icon={<EnvelopeSimple size={16} />} onClick={() => list.update({ action: 'rules', id: null })}>Email được bình luận</Button>
           <Button icon={<FileXls size={16} />} onClick={() => list.update({ action: 'import', id: null })}>Nhập từ Excel</Button>
           <Button type="primary" icon={<Plus size={16} />} title="Thêm người dùng" aria-label="Thêm người dùng" onClick={() => { form.resetFields(); list.openCreate() }} />
         </Space>
@@ -337,7 +373,7 @@ function UsersPageContent() {
               description={filtered ? 'Không có người dùng khớp bộ lọc.' : 'Chưa có người dùng nào.'}
               image={Empty.PRESENTED_IMAGE_SIMPLE}
             >
-              {filtered && <Button onClick={() => list.update({ keyword: null, role: null, status: null })}>Xóa bộ lọc</Button>}
+              {filtered && <Button onClick={() => list.update({ keyword: null, role: null, status: null, canComment: null })}>Xóa bộ lọc</Button>}
             </Empty>
           ),
         }}
@@ -352,7 +388,7 @@ function UsersPageContent() {
         }}
         columns={[
           {
-            title: 'Họ tên',
+            title: 'Họ tên, tài khoản',
             key: 'fullName',
             render: (_, r) => (
               <div>
@@ -360,17 +396,36 @@ function UsersPageContent() {
                   {r.fullName}
                   {r.id === me?.id && <Tag style={{ marginInlineStart: 8 }}>Bạn</Tag>}
                 </div>
-                <div className="muted" style={{ fontSize: 'var(--text-xs)' }}>{r.email || 'Chưa có email'}</div>
+                <div className="muted" style={{ fontSize: 'var(--text-xs)' }}>{r.username}<br />{r.email || 'Chưa có email'}</div>
               </div>
             ),
           },
-          { title: 'Tên đăng nhập', dataIndex: 'username' },
           { title: 'Vai trò', dataIndex: 'role', render: (v: Role) => <Tag color={ROLE_COLOR[v]}>{ROLE_LABEL[v]}</Tag> },
           { title: 'Trạng thái', dataIndex: 'isActive', render: (v: boolean) => (v ? <Tag color="green">Hoạt động</Tag> : <Tag color="red">Đã khóa</Tag>) },
+          {
+            title: 'Bình luận',
+            key: 'comment',
+            render: (_, r) => (
+              <Flex vertical align="flex-start" gap={2}>
+                {r.canComment ? <Tag color="green">Được</Tag> : <Tag>Không</Tag>}
+                <Select<'rule' | 'allow' | 'block'>
+                  size="small"
+                  variant="borderless"
+                  aria-label={`Quyền bình luận của ${r.fullName}`}
+                  value={r.commentAccess ?? 'rule'}
+                  disabled={!!busyId}
+                  onChange={(v) => setCommentAccess(r, v)}
+                  options={[{ value: 'rule', label: 'Theo quy tắc' }, { value: 'allow', label: 'Luôn cho phép' }, { value: 'block', label: 'Chặn' }]}
+                  style={{ width: 150, marginInlineStart: -8 }}
+                />
+              </Flex>
+            ),
+          },
           { title: 'Ngày tạo', dataIndex: 'createdAt', render: (v: string) => dateFmt.format(new Date(v)) },
           {
             title: '',
             key: 'actions',
+            fixed: pinActions,
             align: 'right',
             width: 176,
             render: (_, r) => {
@@ -489,6 +544,7 @@ function UsersPageContent() {
       </Drawer>
       <ResetPasswordModal user={resetting} onClose={() => setResetting(null)} />
       <UserImportDrawer open={list.params.get('action') === 'import'} onClose={list.closeDrawer} onImported={reload} />
+      <CommentEmailRulesDrawer open={list.params.get('action') === 'rules'} onClose={list.closeDrawer} onChanged={reload} />
     </Card>
   )
 }

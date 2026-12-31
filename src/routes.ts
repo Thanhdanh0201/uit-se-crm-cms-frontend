@@ -84,6 +84,8 @@ export default [
     route('events', 'pages/admin/Events.tsx'),
     route('events/:id', 'pages/admin/EventRegistrations.tsx'),
     route('contacts', 'pages/admin/Contacts.tsx'),
+    route('comments', 'pages/admin/Comments.tsx'),
+    route('rss-feeds', 'pages/admin/RssFeeds.tsx'),
     route('*', 'pages/admin/ComingSoon.tsx'),
   ]),
   ...devRoutes,

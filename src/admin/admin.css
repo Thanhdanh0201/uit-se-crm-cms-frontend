@@ -198,6 +198,16 @@
 .slide-image-field__preview { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-control); background: var(--color-surface-muted); }
 .slide-image-field__empty { display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; border: 1px dashed var(--color-border-strong); border-radius: var(--radius-control); color: var(--color-text-subtle); background: var(--color-surface-muted); }
 .slide-row .slide-image-field__empty { width: 96px; border-style: solid; }
+.slide-image-field__preview--contain { aspect-ratio: 3 / 1; object-fit: contain; padding: var(--space-3); }
+
+/* Logo và nhận diện */
+.logo-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-6); }
+.logo-slot { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-card); }
+.logo-slot__preview { display: grid; place-items: center; height: 96px; border-radius: var(--radius-control); background: var(--color-surface-muted); color: var(--color-text-subtle); }
+.logo-slot__preview img { max-width: 90%; max-height: 72px; object-fit: contain; }
+.logo-row__thumb { flex: none; width: 96px; height: 48px; padding: var(--space-1); object-fit: contain; border-radius: var(--radius-control); background: var(--color-surface-muted); }
+.comment-cell { max-width: 400px; white-space: normal; overflow-wrap: anywhere; }
+
 .rich-editor__content > :first-child { margin-top: 0; }
 
 /* Tiêu đề trang quản trị có bố cục nhiều khối (Menu, Chuyên mục và thẻ) */
@@ -270,3 +280,7 @@ span.tree-toggle { cursor: default; }
 .rich-editor__swatch { width: 24px; height: 24px; border-radius: var(--radius-control); border: 1px solid var(--color-border-strong); cursor: pointer; }
 .rich-editor__swatch:hover { outline: 2px solid var(--color-primary); outline-offset: 1px; }
 .rich-editor__table-tools { width: 100%; padding-top: var(--space-1); border-top: 1px dashed var(--color-border); }
+
+/* Thông tin chân trang: hai cột trên màn rộng, một cột trên điện thoại. */
+.footer-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); column-gap: var(--space-4); max-width: 960px; }
+.footer-info__wide { grid-column: 1 / -1; }

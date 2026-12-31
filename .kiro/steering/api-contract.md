@@ -224,6 +224,35 @@ Cần biết khi dùng:
 | * | `/api/admin/contact-requests[...]` | Admin. Danh sách, chi tiết, đổi trạng thái, ghi chú nội bộ, người phụ trách. Trang `/admin/contacts` |
 | GET | `/api/admin/dashboard`, `/api/admin/activity-logs`, `/api/admin/activity-logs/filters` | Admin. Không có xóa log |
 
+## Logo, tin RSS, bình luận, đăng nhập Google — backend branch `feat/demo-feedback`
+
+| Method | Path | Body / Query | Ghi chú |
+|---|---|---|---|
+| GET | `/api/public/branding` | `?locale=vi\|en` (mặc định vi) | Khách. `{ header, footer, partners, footerInfo }`, mỗi logo `{ name, imageUrl, imageAlt, linkUrl }`. Logo dùng chung hai website, `footerInfo` theo locale và là null khi chưa nhập |
+| GET / POST | `/api/admin/brand-logos` | `{ slot: header\|footer\|partner, name, mediaId, linkUrl?, isVisible }` | Admin. 409 `logo_slot_taken`, 422 `too_many_partners` (30) |
+| PUT / DELETE | `/api/admin/brand-logos/{id}` | như POST | Admin |
+| PUT | `/api/admin/brand-logos/order` | `{ ids }` | Toàn bộ id đối tác theo thứ tự mới |
+| GET / PUT | `/api/admin/footer-info/{vi\|en}` | `{ name, organization?, address?, phone?, email?, facebookUrl?, youtubeUrl?, linkedinUrl? }` | Admin. GET trả null khi chưa nhập. `phone` bắt đầu bằng số máy, có thể kèm ghi chú; link chỉ nhận http/https. PUT ghi đè toàn bộ |
+| GET | `/api/public/tech-news` | `?locale&limit=6` | Khách. `[{ title, url, summary, imageUrl, source, publishedAt }]` |
+| GET / POST | `/api/admin/rss-feeds` | GET `?locale`; POST `{ locale?, name, url, isVisible }` | Admin. `{ id, locale, name, url, isVisible, itemCount, lastFetchedAt, lastError }`. URL không đọc được: 400 `errors.Url` |
+| PUT / DELETE | `/api/admin/rss-feeds/{id}` | như POST | Admin. Bỏ qua `locale` khi PUT |
+| POST | `/api/admin/rss-feeds/{id}/refresh` | – | Admin. Tải lại ngay |
+| GET | `/api/public/posts/{postId}/comments` | `?page&pageSize` | `{ enabled, canComment, deniedReason, totalComments, items, ... }`. `deniedReason`: `signed_out`, `blocked`, `email_not_allowed` hoặc null |
+| POST | `/api/comments/posts/{postId}` | `{ body, parentId? }` | Tối đa 2000 ký tự. 403 `comment_blocked`/`comment_email_not_allowed`, 422 `comments_disabled`/`parent_not_available`, 429 `rate_limited` |
+| PUT / DELETE | `/api/comments/{id}` | `{ body }` | Chỉ của mình, của người khác: 404 |
+| POST | `/api/comments/{id}/report` | `{ reason: spam\|offensive\|misinformation\|other }` | 422 `report_own_comment`. Báo cáo lại không lỗi |
+| GET | `/api/admin/comments` | `?status=visible\|hidden\|reported&search&postId&page&pageSize` | Admin |
+| PATCH | `/api/admin/comments/{id}/hidden` | `{ isHidden }` | Admin |
+| POST / DELETE | `/api/admin/comments/{id}/dismiss-reports`, `/api/admin/comments/{id}` | – | Admin. Xóa bình luận gốc thì xóa cả trả lời |
+| PUT | `/api/admin/posts/{postId}/comments-enabled` | `{ enabled }` | Admin. Không đổi `version` của bài |
+| GET / POST / DELETE | `/api/admin/comment-email-rules[/{id}]` | `{ pattern, note? }` | Admin. Tên miền hoặc email đầy đủ |
+| PATCH | `/api/admin/users/{id}/comment-access` | `{ access: null\|"allow"\|"block" }` | Admin. Danh sách users có thêm `commentAccess`, `canComment` và bộ lọc `?canComment=true\|false` |
+| GET | `/api/auth/google` | `?next=/duong-dan` | Mở bằng chuyển trang, không gọi `fetch`. Lỗi quay về `/login?error=google_unavailable\|google_failed\|google_email_not_allowed\|account_locked` |
+
+Cần biết khi dùng:
+- Mỗi bình luận: `{ id, authorName, isStaff, isMine, body, createdAt, editedAt, replies }`. `body` là null khi người viết đã xóa mà còn trả lời. Không trả email người viết ra trang công khai.
+- `PostDetailDto` có thêm `commentsEnabled`; `GET /api/media/{id}/usages` có thêm `logos`.
+
 ## Đề xuất — CHƯA CÓ (theo tài liệu hướng dẫn dev)
 
 - **Ảnh bìa bài public cần URL công khai, không hết hạn** (bucket public cho ảnh bài đã xuất bản, hoặc endpoint backend trả ảnh). URL ký 60 giây không dùng được cho `og:image`: Facebook/Zalo tải ảnh sau đó và cache lại.
